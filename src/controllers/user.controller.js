@@ -1,4 +1,18 @@
 const prisma = require('../prisma');
+const multer = require('multer');
+
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, 'images/'); // Store files in the 'images' directory
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, file.fieldname + '-' + uniqueSuffix + '.' + file.originalname.split('.').pop()); 
+  }
+});
+
+const upload = multer({ storage: storage });
 
 // GET /users
 exports.getUsers = async (req, res) => {
@@ -59,54 +73,121 @@ exports.getUserById = async (req, res) => {
 }
 
 // POST /users
+// exports.createUser = async (req, res) => {
+//   const { name, email, password, tel, role } = req.body;
+//     try {
+//     const newUser = await prisma.user.create({
+//       data: { name, email, password, tel, role },
+//     });
+//     res.status(201).json({
+//       status: 'success',
+//         message: 'User created successfully',
+//         data: newUser,
+//     });
+//   } catch (error) {
+//     console.error('Error creating user:', error);
+//     res.status(500).json({
+//         status: 'error',
+//         message: 'Failed to create user',
+//     });
+//   }
+// }
 exports.createUser = async (req, res) => {
-  const { name, email, password, tel, role } = req.body;
+  // Use upload.single middleware to handle file upload
+  upload.single('pofile')(req, res, async (err) => { 
+    if (err) {
+      return res.status(400).json({ error: err.message });
+    }
+
+    const { name, email, password, tel, role, pofile } = req.body;
+    const picture = req.file ? req.file.filename : null; // Get filename if uploaded
+
     try {
-    const newUser = await prisma.user.create({
-      data: { name, email, password, tel, role },
-    });
-    res.status(201).json({
-      status: 'success',
-        message: 'User created successfully',
-        data: newUser,
-    });
-  } catch (error) {
-    console.error('Error creating user:', error);
-    res.status(500).json({
-        status: 'error',
-        message: 'Failed to create user',
-    });
-  }
-}
+      const user = await prisma.user.create({
+        data: {
+            name,
+            email,
+            password,
+            tel,
+            role,
+            pofile
+        },
+      }); 
+      
+      res.json({
+        status: 'success',
+        message: 'Room created successfully',
+        data: user
+      });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+};
 
 // PUT /users/:id
+// exports.updateUser = async (req, res) => {
+//   const userId = parseInt(req.params.id, 10);
+//   const { name, email, password, tel, role } = req.body;
+//     if (isNaN(userId)) {
+//     return res.status(400).json({
+//       status: 'error',
+//       message: 'Invalid user id',
+//     });
+//   }
+//     try {
+//     const updatedUser = await prisma.user.update({
+//       where: { id: userId },
+//       data: { name, email, password, tel, role },
+//     });
+//     res.json({
+//       status: 'success',
+//         message: 'User updated successfully',
+//         data: updatedUser,
+//     });
+//   } catch (error) {
+//     console.error('Error updating user:', error);
+//     res.status(500).json({
+//         status: 'error',
+//         message: 'Failed to update user',
+//     });
+//   }
+// }
+
 exports.updateUser = async (req, res) => {
-  const userId = parseInt(req.params.id, 10);
-  const { name, email, password, tel, role } = req.body;
-    if (isNaN(userId)) {
-    return res.status(400).json({
-      status: 'error',
-      message: 'Invalid user id',
-    });
-  }
+  upload.single('pofile')(req, res, async (err) => {
+    if (err) {
+      return res.status(400).json({ error: err.message });
+    }
+
+    const { id } = req.params;
+    const { name, email, password, tel, role, } = req.body;
+    const pofile = req.file ? req.file.filename : null;
+
     try {
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: { name, email, password, tel, role },
-    });
-    res.json({
-      status: 'success',
-        message: 'User updated successfully',
-        data: updatedUser,
-    });
-  } catch (error) {
-    console.error('Error updating user:', error);
-    res.status(500).json({
-        status: 'error',
-        message: 'Failed to update user',
-    });
-  }
-}
+      const user = await prisma.user.update({
+        where: {
+          id: parseInt(id),
+        },
+        data: {
+            name,
+            email,
+            password,
+            tel,
+            role,
+            pofile
+        },
+      });
+      res.json({
+        status: 'success',
+        message: 'Room updated successfally',
+        data: user
+      });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+};
 
 // DELETE /users/:id
 exports.deleteUser = async (req, res) => {

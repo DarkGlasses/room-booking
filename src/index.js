@@ -10,7 +10,8 @@ const roomRoutes = require('./routes/room.route');
 const userRoutes = require('./routes/user.route');
 const bookingRoutes = require('./routes/booking.route');
 
-app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: true })); 
+app.use('/images', express.static('images'));
 app.use(cors());
 app.use(bodyParser.urlencoded({ extended: true }));
 
